@@ -189,33 +189,23 @@ Each run trains, keeps the best checkpoint on the validation set, then evaluates
 
 ### 2. Downstream fine-tuning (Fazekas classification)
 
-**Prepare the pretext checkpoint.** Pretraining saves `<run.directory_name>/best_model.pt`. Copy it to `checkpoint/best_model.pth` inside a folder per pretext task (this is the layout used for the paper and in the example configs):
+### Prepare the pretext checkpoint
 
-```bash
-mkdir -p /path/to/pretraining_runs/swinunetr_multitask_TFfazekas/checkpoint
-cp swinunetr_multitask_TFfazekas/best_model.pt \
-   /path/to/pretraining_runs/swinunetr_multitask_TFfazekas/checkpoint/best_model.pth
-# same for swinunetr_brain_agefazekasFT and inpainting_model70_3TFfazekas
-```
-
-Only the file name changes; the contents are the same. Then point `warm_start.ckpt` at it:
+Pretraining saves `<run>/best_model.pt`. For the paper, this file was renamed to `checkpoint/best_model.pth`. Only the name changes, not the contents. Point `warm_start.ckpt` at the renamed file:
 
 ```yaml
 warm_start:
   do_warm_start: true
-  ckpt: "/path/to/pretraining_runs/swinunetr_multitask_TFfazekas/checkpoint/best_model.pth"
+  ckpt: "/path/to/pretraining_runs/<pretext_run>/checkpoint/best_model.pth"
 ```
 
-For training from scratch:
+To train from scratch, set:
 
 ```yaml
 warm_start:
   do_warm_start: false
   ckpt: null
 ```
-
-> **Important:** if `do_warm_start: true` but the checkpoint path does not exist, `main.py` only prints a warning and **trains from scratch**. Check the `[Warm Start] ... encoder tensors loaded` line in the log.
-
 Train and evaluate (variant without encoder10, as used for `config.yaml`):
 
 ```bash
