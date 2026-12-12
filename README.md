@@ -41,8 +41,7 @@ This work builds on our earlier studies of these pretext tasks for brain MR imag
 │   │   ├── train.py
 │   │   ├── testfunction.py
 │   │   ├── plot_age_distribution.py
-│   │   ├── unet.py           # U-Net backbone for brain age (backbone comparison from our prior work)
-│   │   └── unetr.py          # UNETR backbone for brain age (backbone comparison from our prior work)
+
 │   ├── inpainting/           # image inpainting (MONAI SwinUNETR, 2 output channels)
 │   │   ├── main.py
 │   │   ├── config.yaml
