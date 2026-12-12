@@ -169,7 +169,6 @@ All personal cluster paths have been replaced with placeholders. Before running,
 | `downstream/*/config*.yaml` | `data.data_root` + `data.matched_csv_name` | folder holding the Fazekas CSV, and its file name |
 | `downstream/*/config*.yaml` | `warm_start.do_warm_start`, `warm_start.ckpt` | `false` / `null` for scratch, or the pretext checkpoint (see below) |
 | `downstream/*/config*.yaml` | `data.train_samples_total` | training-set size (the paper sweeps nine sizes from 15 to 182) |
-| `downstream/*/config*.yaml` | `run.seed`, `run.directory_name`, `wandb.project` | one run per seed/size/initialization |
 | `downstream/without_encoder10/config.yaml` | `run.root_dir` | parent folder of the downstream run directories, used by `test.py` to find `best_model.pth` |
 
 Weights & Biases runs in `offline` mode by default (`wandb.mode`). Sync later with `wandb sync`, or set `wandb.enabled: false` in downstream configs.
@@ -187,13 +186,6 @@ uv run python pretraining/multitask/main.py  --config pretraining/multitask/conf
 Settings used in the paper (already in the configs): padding to at least 256³ and random 192³ crops for training, sliding-window inference with 192³ patches at test time, up to 1000 epochs, Adam with lr 1e-3 and weight decay 1e-4, StepLR with gamma 0.8 every 70 epochs (inpainting), 0.6 every 150 (brain age) and 0.8 every 150 (multitask).
 
 Each run trains, keeps the best checkpoint on the validation set, then evaluates on its test split. Training resumes from `last_model.pt` if one exists in the run directory.
-
-Brain age with the U-Net / UNETR backbones used to select SwinUNETR in our prior work (not needed to reproduce this paper):
-
-```bash
-uv run python pretraining/brain_age/unet.py
-uv run python pretraining/brain_age/unetr.py
-```
 
 ### 2. Downstream fine-tuning (Fazekas classification)
 
