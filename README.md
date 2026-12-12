@@ -15,8 +15,6 @@ We use **SwinUNETR** adapted to image-level prediction through **multi-scale enc
 | Brain age | voxel-level brain age regression with a masked MAE loss | domain-specific |
 | Multitask | inpainting + voxel-level brain age with a shared encoder/decoder and two heads, `L = 100·L_rec + 1·L_age` | combined |
 
-Across nine training-set sizes (15 to 182 subjects), with five independent runs per configuration, multitask pretraining consistently outperforms training from scratch in balanced accuracy, macro-F1 and quadratic weighted kappa (average absolute improvements of 8.30 pp, 10.54 pp and 0.182). It also outperforms single-task inpainting in balanced accuracy and macro-F1 for seven of the nine training-set sizes, and single-task voxel-level brain age prediction for all nine sizes in all three metrics.
-
 All models take a **2-channel input (T1w + FLAIR)**. Each FLAIR image is rigidly registered to its T1w image with FreeSurfer's `mri_robust_register` beforehand (not part of this repository).
 
 This work builds on our earlier studies of these pretext tasks for brain MR image segmentation:
@@ -27,51 +25,32 @@ This work builds on our earlier studies of these pretext tasks for brain MR imag
 
 ```
 .
-├── README.md
-├── pyproject.toml            # uv project (Python >= 3.12)
-├── uv.lock                   # exact, locked dependency versions
-│
-├── pretraining/              # Stage 1: self-supervised pretext tasks
-│   ├── brain_age/            # voxel-level brain age prediction (MONAI SwinUNETR, 1 output channel)
-│   │   ├── main.py           # entry point
-│   │   ├── config.yaml
-│   │   ├── load_data.py      # group-wise 70/20/10 split, stratified by dataset/sex/age
-│   │   ├── transforms.py
-│   │   ├── loss.py           # masked voxel-wise MAE
-│   │   ├── train.py
-│   │   ├── testfunction.py
-│   │   ├── plot_age_distribution.py
-
-│   ├── inpainting/           # image inpainting (MONAI SwinUNETR, 2 output channels)
-│   │   ├── main.py
-│   │   ├── config.yaml
-│   │   ├── load_data.py
-│   │   ├── transforms.py     # random 3D holes (RandCoarseDropoutd) on the input
-│   │   ├── loss.py           # reconstruction + perceptual loss, SSIM/PSNR
-│   │   ├── train.py
-│   │   └── testfunction.py
-│   └── multitask/            # inpainting + brain age with a shared encoder
-│       ├── main.py
-│       ├── config.yaml
-│       ├── swinunetr.py      # SwinUNETR with two output heads (out_recon, out_age)
-│       ├── load_data.py
-│       ├── transforms.py
-│       ├── loss.py
-│       ├── train.py
-│       └── testfunction.py
-│
-└── downstream/               # Stage 2: Fazekas classification (fine-tuning)
-    ├── without_encoder10/    # MAIN MODEL (paper Table 3): encoder1-4, 1536 features -> 64 -> 3
-    │   ├── main.py           # train + evaluate
-    │   ├── test.py           # standalone test + Grad-CAM / Grad-CAM++ / Integrated Gradients
+├── pyproject.toml / uv.lock      # uv environment (Python >= 3.12)
+├── pretraining/                  # Stage 1: self-supervised pretext tasks
+│   ├── brain_age/                # MONAI SwinUNETR, 1 output channel
+│   │   ├── main.py, config.yaml
+│   │   ├── load_data.py          # subject-level 70/20/10 split, stratified by dataset/sex/age
+│   │   ├── loss.py               # masked voxel-wise MAE
+│   │   └── transforms.py, train.py, testfunction.py, plot_age_distribution.py
+│   ├── inpainting/               # MONAI SwinUNETR, 2 output channels
+│   │   ├── main.py, config.yaml, load_data.py
+│   │   ├── transforms.py         # random 3D holes (RandCoarseDropoutd)
+│   │   ├── loss.py               # perceptual loss, SSIM/PSNR
+│   │   └── train.py, testfunction.py
+│   └── multitask/
+│       ├── main.py, config.yaml, load_data.py
+│       ├── swinunetr.py          # SwinUNETR with two heads (out_recon, out_age)
+│       └── transforms.py, loss.py, train.py, testfunction.py
+└── downstream/                   # Stage 2: Fazekas classification (fine-tuning)
+    ├── without_encoder10/
+    │   ├── main.py               # train + evaluate
+    │   ├── test.py               # test + Grad-CAM / Grad-CAM++ / Integrated Gradients
     │   └── config.yaml
-    └── with_encoder10/       # ablation (paper Table 4): encoder1-4 + encoder10, 4608 features -> 64 -> 3
-        ├── main.py
-        ├── test.py
-        └── config.yaml
+    └── with_encoder10/
+        └── main.py, test.py, config.yaml
 ```
 
-Each folder is self-contained: its scripts import sibling modules (`from loss import ...`), so always run the entry script **by its path inside that folder** (see below).
+Each folder is self-contained: its scripts import sibling modules (`from loss import ...`), so always run the entry script **by its path inside that folder**.
 
 ### Downstream classifier
 
@@ -79,8 +58,8 @@ Each folder is self-contained: its scripts import sibling modules (`from loss im
 
 | Variant | Encoder stages used | Feature dim | Paper |
 |---|---|---|---|
-| `without_encoder10` | encoder1 (24 ch → 192), encoder2 (24 → 192), encoder3 (48 → 384), encoder4 (96 → 768) | 1536 | Table 3, main results |
-| `with_encoder10` | the above + encoder10 (384 ch → 3072, bottleneck) | 4608 | Table 4 |
+| `without_encoder10` (main model) | encoder1 (24 ch → 192), encoder2 (24 → 192), encoder3 (48 → 384), encoder4 (96 → 768) | 1536 | Table 3 |
+| `with_encoder10` (ablation) | the above + encoder10 (384 ch → 3072, bottleneck) | 4608 | Table 4 |
 
 The architecture was chosen by saliency-guided exploration: a bottleneck-only head performed poorly; aggregating encoders 1–4 + 10 gave Grad-CAM activations that spread into the background; dropping encoder10 gave the best performance and is used for all representation-transfer experiments.
 
@@ -88,19 +67,15 @@ At warm start, the pretrained `swinViT` and `encoder1`–`encoder4` and `encoder
 
 ## Setup (uv)
 
-The environment is managed with [uv](https://docs.astral.sh/uv/). `uv.lock` pins the exact versions used (e.g. torch 2.10.0, MONAI 1.5.2, wandb 0.25.0).
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/). `uv.lock` pins the exact versions used (e.g. torch 2.10.0, MONAI 1.5.2, wandb 0.25.0).
 
 ```bash
-# install uv once (if not available)
-curl -LsSf https://astral.sh/uv/install.sh | sh
-
 git clone https://github.com/TasneemN/Investigating-Self-Supervised-Representation-Transfer-for-Fazekas-Score-Prediction.git
 cd Investigating-Self-Supervised-Representation-Transfer-for-Fazekas-Score-Prediction
-
 uv sync --locked        # creates .venv from uv.lock
 ```
 
-All commands below are run with `uv run python ...` from the repository root, so they use this environment.
+All commands below are run with `uv run python ...`, so they use this environment.
 
 ## Data
 
@@ -112,7 +87,7 @@ One row per scan. Columns:
 
 | Column | Meaning |
 |---|---|
-| `SubjectID` | Subject ID. IDs like `NORM101A` / `NORM101B` (CNS) are grouped by base ID so repeat scans stay in the same split; purely numeric IDs are treated as the Neurocognitive dataset. Other ID formats raise an error in `multitask/load_data.py`. |
+| `SubjectID` | CNS IDs (`NORM101A`, `NORM101B`, ...) are grouped by base ID so repeat scans stay in one split; numeric IDs are Neurocognitive. |
 | `Age` | Chronological age in years. Subjects outside 20–80 are dropped. |
 | `Sex` | `M` or `F` |
 | `imgs` | Path to T1w NIfTI |
@@ -165,10 +140,9 @@ All personal cluster paths have been replaced with placeholders. Before running,
 |---|---|---|
 | `pretraining/*/config.yaml` | `data.full_data` (inpainting, multitask) / `data.matched_csv_path` (brain age) | your pretraining CSV |
 | `pretraining/*/config.yaml` | `run.directory_name` | output folder name (relative to where you launch) |
-| `pretraining/brain_age/unet.py`, `unetr.py` | CSV path in the `load_data(...)` call | your pretraining CSV (these scripts have no config file) |
-| `downstream/*/config*.yaml` | `data.data_root` + `data.matched_csv_name` | folder holding the Fazekas CSV, and its file name |
-| `downstream/*/config*.yaml` | `warm_start.do_warm_start`, `warm_start.ckpt` | `false` / `null` for scratch, or the pretext checkpoint (see below) |
-| `downstream/*/config*.yaml` | `data.train_samples_total` | training-set size (the paper sweeps nine sizes from 15 to 182) |
+| `downstream/*/config.yaml` | `data.data_root` + `data.matched_csv_name` | folder holding the Fazekas CSV, and its file name |
+| `downstream/*/config.yaml` | `warm_start.do_warm_start`, `warm_start.ckpt` | `false` / `null` for scratch, or the pretext checkpoint (see below) |
+| `downstream/*/config.yaml` | `data.train_samples_total` | training-set size (the paper sweeps nine sizes from 15 to 182) |
 | `downstream/without_encoder10/config.yaml` | `run.root_dir` | parent folder of the downstream run directories, used by `test.py` to find `best_model.pth` |
 
 Weights & Biases runs in `offline` mode by default (`wandb.mode`). Sync later with `wandb sync`, or set `wandb.enabled: false` in downstream configs.
@@ -189,7 +163,7 @@ Each run trains, keeps the best checkpoint on the validation set, then evaluates
 
 ### 2. Downstream fine-tuning (Fazekas classification)
 
-### Prepare the pretext checkpoint
+#### Prepare the pretext checkpoint
 
 Pretraining saves `<run>/best_model.pt`. For the paper, this file was renamed to `checkpoint/best_model.pth`. Only the name changes, not the contents. Point `warm_start.ckpt` at the renamed file:
 
@@ -206,7 +180,8 @@ warm_start:
   do_warm_start: false
   ckpt: null
 ```
-Train and evaluate (variant without encoder10, as used for `config.yaml`):
+
+#### Train and evaluate
 
 ```bash
 cd /path/to/downstream_runs      # run.directory_name is created relative to the current folder
@@ -214,28 +189,11 @@ uv run python /path/to/repo/downstream/without_encoder10/main.py --config /path/
 uv run python /path/to/repo/downstream/without_encoder10/test.py --config /path/to/repo/downstream/without_encoder10/config.yaml
 ```
 
-Variant with encoder10:
+For the encoder10 variant, use the same commands with `downstream/with_encoder10/`.
 
-```bash
-uv run python /path/to/repo/downstream/with_encoder10/main.py --config /path/to/repo/downstream/with_encoder10/config.yaml
-uv run python /path/to/repo/downstream/with_encoder10/test.py --config /path/to/repo/downstream/with_encoder10/config.yaml
-```
+Run `test.py --help` for its options (checkpoint, output folder, CAM methods and weights, Integrated Gradients). Each option can also be set under `explainability:` in the YAML.
 
-`test.py` options (all also settable under `explainability:` in the YAML):
-
-```
---checkpoint PATH          override the fine-tuned checkpoint (default: <run dir>/best_model.pth)
---output DIR               override output folder (default: <run dir>/saliency_inferer_test)
---cam-methods GradCAM GradCAMpp
---cam-weights w1 w2 w3 w4  (4 weights without encoder10, 5 with encoder10)
---target predicted|true    class used for the attribution maps
---ig-steps N | --skip-ig   Integrated Gradients steps, or disable IG
---axial-axis {0,1,2} --axial-step N
-```
-
-Settings used in the paper: 192³ crop around the brain mask (keeps as much brain as possible, not only the periventricular region), 300 epochs (no early stopping), Adam with lr 1e-4 and weight decay 1e-4, StepLR with gamma 0.6 every 60 epochs, batch size 2 (no gradient accumulation; see note below), dropout 0.6 in the head (hidden size 64), cross-entropy loss. The whole network (encoder + head) is fine-tuned in every setting. The best checkpoint is selected by validation QWK.
-
-> **Note on batch size.** The reported results were trained with an effective batch size of 2: `train()` supports gradient accumulation.
+Settings used in the paper: 192³ crop around the brain mask (keeps as much brain as possible, not only the periventricular region), 300 epochs (no early stopping), Adam with lr 1e-4 and weight decay 1e-4, StepLR with gamma 0.6 every 60 epochs, batch size 2, no gradient accumulation (the `gradient:` config section is unused), dropout 0.6 in the head (hidden size 64), cross-entropy loss. The whole network (encoder + head) is fine-tuned in every setting. The best checkpoint is selected by validation QWK.
 
 **Reproducing the paper grid.** For each of the 9 values of `train_samples_total` and each of the 4 initializations (scratch, inpainting, brain age, multitask), run `main.py` + `test.py` 5 times with a different `run.directory_name` each time. `run.seed` only fixes the data split, so the 5 runs share the same train/val/test subjects and differ in network initialization and training randomness.
 
