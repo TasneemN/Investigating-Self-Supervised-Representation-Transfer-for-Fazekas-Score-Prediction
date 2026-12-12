@@ -233,55 +233,11 @@ uv run python /path/to/repo/downstream/with_encoder10/test.py --config /path/to/
 --axial-axis {0,1,2} --axial-step N
 ```
 
-Settings used in the paper: 192³ crop around the brain mask (keeps as much brain as possible, not only the periventricular region), 300 epochs (no early stopping), Adam with lr 1e-4 and weight decay 1e-4, StepLR with gamma 0.6 every 60 epochs, batch size 2 (no gradient accumulation; see note below), dropout 0.6 in the head (hidden size 64), cross-entropy loss. The whole network (encoder + head) is fine-tuned in every setting. `DataParallel` is used when more than one GPU is visible. The best checkpoint is selected by validation QWK.
+Settings used in the paper: 192³ crop around the brain mask (keeps as much brain as possible, not only the periventricular region), 300 epochs (no early stopping), Adam with lr 1e-4 and weight decay 1e-4, StepLR with gamma 0.6 every 60 epochs, batch size 2 (no gradient accumulation; see note below), dropout 0.6 in the head (hidden size 64), cross-entropy loss. The whole network (encoder + head) is fine-tuned in every setting. The best checkpoint is selected by validation QWK.
 
-> **Note on batch size.** The reported results were trained with an effective batch size of 2: `train()` supports gradient accumulation, but `main.py` does not pass the config's `gradient:` section to it, so `effective_batch_size: 8` in the YAML is not used (the log shows `[GradAccum] physical_bs=2 | accum_steps=1 | effective_bs≈2`). The code is kept as run, so it reproduces the reported numbers.
+> **Note on batch size.** The reported results were trained with an effective batch size of 2: `train()` supports gradient accumulation.
 
 **Reproducing the paper grid.** For each of the 9 values of `train_samples_total` and each of the 4 initializations (scratch, inpainting, brain age, multitask), run `main.py` + `test.py` 5 times with a different `run.directory_name` each time. `run.seed` only fixes the data split, so the 5 runs share the same train/val/test subjects and differ in network initialization and training randomness.
-
-## Running on Nibi (Digital Research Alliance of Canada)
-
-The experiments were run on the [Nibi](https://docs.alliancecan.ca/wiki/Nibi/en) cluster with SLURM. A minimal job script (adjust account, time and resources to your allocation):
-
-```bash
-#!/bin/bash
-#SBATCH --account=def-<PI>
-#SBATCH --gpus-per-node=1
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=64G
-#SBATCH --time=24:00:00
-#SBATCH --output=%x-%j.out
-
-cd /path/to/repo
-export WANDB_MODE=offline
-export TORCH_HOME=/path/to/torch_cache   # pretrained AlexNet weights for the perceptual loss
-
-uv run python downstream/without_encoder10/main.py --config downstream/without_encoder10/config.yaml
-uv run python downstream/without_encoder10/test.py --config downstream/without_encoder10/config.yaml
-```
-
-Compute nodes usually have no internet access. Run `uv sync --locked` on a login node first, and for inpainting/multitask download the perceptual-loss weights once on a login node (for example by running the first iteration there, or by populating `TORCH_HOME`) so the job finds them in the cache.
-
-## Outputs
-
-**Pretraining** (`<run.directory_name>/`)
-* `best_model.pt`, `last_model.pt`: checkpoints (model, optimizer, scheduler, epoch)
-* `train_set.csv`, `val_set.csv`, `test_set.csv`: the split used
-* `training/` (inpainting): sample reconstructions saved during training (NIfTI)
-* `test_results/` (brain age, inpainting) or `test_results_inpainting/` + `test_results_age/` (multitask): predicted age maps / reconstructions as NIfTI, plus metrics (MAE for age; SSIM, PSNR for inpainting)
-* brain age: age distribution plots per split
-
-**Downstream training** (`<run.directory_name>/`)
-* `best_model.pth` (best validation QWK), `last_model.pth` (used to resume)
-* `train_set.csv`, `val_set.csv`, `test_set.csv`
-* `training/`: training-time outputs
-
-**Downstream test** (`<run dir>/saliency_inferer_test/<CAM method>/`)
-* `test_metrics.json`: n, accuracy, balanced accuracy, macro-F1, QWK, MAE, confusion matrix
-* `test_predictions.csv`: per subject true label, prediction, class probabilities
-* per-subject Grad-CAM maps for each encoder stage and a combined map (NIfTI + FLAIR overlay PNG)
-* Integrated Gradients for T1w and FLAIR (signed NIfTI + magnitude overlay)
-* `axial_galleries/`, `cropped_inputs/`, `split_metadata/`
 
 ## Citation
 
