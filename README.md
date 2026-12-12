@@ -71,7 +71,7 @@ This work builds on our earlier studies of these pretext tasks for brain MR imag
         └── config.yaml
 ```
 
-Each folder is self-contained: its scripts import sibling modules (`from loss import ...`), so always run the entry script **by its path inside that folder** (see below). Do not mix files between folders, because several share a file name but differ in content.
+Each folder is self-contained: its scripts import sibling modules (`from loss import ...`), so always run the entry script **by its path inside that folder** (see below).
 
 ### Downstream classifier
 
