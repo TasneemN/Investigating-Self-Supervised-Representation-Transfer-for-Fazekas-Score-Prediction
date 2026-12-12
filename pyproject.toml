@@ -1,0 +1,23 @@
+[project]
+name = "fazekas-ssl"
+version = "0.1.0"
+description = "Self-supervised representation transfer for Fazekas score prediction"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "torch",
+    "monai",
+    "pandas",
+    "numpy",
+    "nibabel",
+    "torchinfo",
+    "tqdm",
+    "pyyaml",
+    "python-dotenv",
+    "matplotlib",
+    "einops",
+    "scipy",
+    "wandb",
+    "scikit-learn",
+    "lpips"
+]

@@ -1,0 +1,28 @@
+run:
+  directory_name: "inpainting_model70_3TFfazekas"
+  output_dir: "inpainting_model70_3TFfazekas"
+  max_epochs: 1000
+
+wandb:
+  project: "inpainting_model70_3TFfazekas"
+  run_name: "inpainting_model70_3TFfazekas"
+  mode: "offline"
+
+model:
+  in_channels: 2
+  out_channels: 2
+  use_checkpoint: true
+
+optimizer:
+  lr: 1e-3
+  weight_decay: 1e-4
+
+scheduler:
+  step_size: 70
+  gamma: 0.8
+
+data:
+  full_data: "/path/to/data/pretraining_data.csv"
+
+training:
+  start_epoch: 1

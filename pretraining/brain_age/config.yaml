@@ -1,0 +1,26 @@
+run:
+  directory_name: "swinunetr_brain_agefazekasFT"
+  max_epochs: 1000
+
+wandb:
+  enabled: true
+  project: "swinunetr_brain_agefazekasFT"
+  run_name: "x"
+  mode: "offline"
+
+model:
+  img_size: [192, 192, 192]
+  in_channels: 2
+  out_channels: 1
+  use_checkpoint: true
+
+optimizer:
+  lr: 1e-3
+  weight_decay: 1e-4
+
+scheduler:
+  step_size: 150
+  gamma: 0.6
+
+data:
+  matched_csv_path: "/path/to/data/pretraining_data.csv"

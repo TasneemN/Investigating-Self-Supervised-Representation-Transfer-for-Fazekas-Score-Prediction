@@ -1,0 +1,105 @@
+run:
+  directory_name: "Fazekas_100_aging1"
+  max_epochs: 300
+  num_classes: 3
+  seed: 42
+
+explainability:
+  cam_methods: ["GradCAM", "GradCAMpp"]
+  target: "predicted"
+  integrated_gradients: true
+  ig_steps: 16
+  cam_weights: [1, 1, 1, 1, 1]
+  cache_rate: 0.0
+  axial_axis: 2
+  axial_step: 4
+
+wandb:
+  enabled: true
+  project: "Fazekas_100_aging1"
+  run_name: "scratch"
+  mode: "offline"
+
+
+model:
+  in_channels: 2
+  use_checkpoint: true
+  multi_gpu: true
+  hidden_dim: 64
+  dropout: 0.6
+
+optimizer:
+  name: "Adam"
+  lr: 1e-4
+  weight_decay: 1e-4
+
+
+scheduler:
+  name: "StepLR"
+  step_size: 60
+  gamma: 0.6
+
+
+# # ============================================================
+# # START FROM SCRATCH
+# # ============================================================
+# warm_start:
+#   do_warm_start: false
+#   ckpt: null
+
+warm_start:
+  do_warm_start: true
+  ckpt: "/path/to/pretraining_runs/swinunetr_brain_agefazekasFT/checkpoint/best_model.pth"
+  #ckpt: "/path/to/pretraining_runs/inpainting_model70_3TFfazekas/checkpoint/best_model.pth"
+  #ckpt: "/path/to/pretraining_runs/swinunetr_multitask_TFfazekas/checkpoint/best_model.pth"
+  head_key_substrings:
+
+    - "decoder1"
+    - "decoder2"
+    - "decoder3"
+    - "decoder4"
+    - "decoder5"
+    - "out"
+# ============================================================
+# DATA
+# ============================================================
+data:
+  data_root: "/path/to/data"
+  matched_csv_name: "PVWMH_CNS_fazekas.csv"
+ 
+  # Fixed validation subjects PER CLASS
+  val_samples_class0: 10
+  val_samples_class1: 10
+  val_samples_class2: 10
+
+  # Fixed test subjects PER CLASS
+  test_samples_class0: 10
+  test_samples_class1: 10
+  test_samples_class2: 5
+
+  # null = use every remaining subject for training
+  # Or specify, for example: 50
+  train_samples_total: 100
+
+  batch_size: 2
+  num_workers: 0
+  cache_rate: 1.0
+
+
+# ============================================================
+# TRAINING
+# ============================================================
+training:
+#   # Train encoder + classification head
+  training_strategy: "finetune"
+
+#   # No scheduled strategy changes
+  strategy_schedule: []
+
+
+# ============================================================
+# GRADIENT ACCUMULATION
+# ============================================================
+# gradient:
+#   effective_batch_size: 8
+#   max_grad_norm: null

@@ -1,0 +1,31 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Model checkpoints
+*.pth
+*.pt
+*.ckpt
+
+# Medical imaging data
+*.nii
+*.nii.gz
+
+# Experiment logs
+wandb/
+logs/
+checkpoints/
+runs/
+*.out
+*.err
+
+# Credentials
+.env
+.env.*
+.netrc
+
+# Temporary files
+.ipynb_checkpoints/
+.vscode/
+.DS_Store
