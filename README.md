@@ -200,13 +200,7 @@ Settings used in the paper: 192³ crop around the brain mask (keeps as much brai
 ## Citation
 
 ```bibtex
-@inproceedings{nasser2027fazekas,
-  title     = {From Pretext Tasks to Clinical Scores: Investigating Self-Supervised Representation Transfer for Fazekas Score Prediction},
-  author    = {Nasser, Tasneem and Souza, Roberto and El-Sheimy, Naser},
-  booktitle = {Medical Imaging with Deep Learning (MIDL)},
-  year      = {2027},
-  note      = {Under review}
-}
+
 ```
 
 ## Acknowledgments
